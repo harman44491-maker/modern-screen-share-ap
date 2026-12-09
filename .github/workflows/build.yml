@@ -36,13 +36,13 @@ jobs:
               raise SystemExit("Android app Gradle file not found")
           source = gradle.read_text()
           source, count = re.subn(
-              r"compileSdk\\s*=\\s*flutter\\.compileSdkVersion",
+              r"compileSdk\s*=\s*flutter\\.compileSdkVersion",
               "compileSdk = 36",
               source,
           )
           if count == 0:
               source, count = re.subn(
-                  r"compileSdkVersion\\s+flutter\\.compileSdkVersion",
+                  r"compileSdkVersion\s+flutter\\.compileSdkVersion",
                   "compileSdkVersion 36",
                   source,
               )
