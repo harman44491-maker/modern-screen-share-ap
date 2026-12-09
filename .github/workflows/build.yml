@@ -116,8 +116,8 @@ jobs:
                   continue
               source = gradle.read_text(errors="ignore")
               updated, count = re.subn(
-                  r"(?m)^(\\s*compileSdk(?:Version)?\\s*(?:=\\s*)?)(?:\\d+|flutter\\.compileSdkVersion)\\b",
-                  r"\\g<1>36",
+                  r"(?m)^(\s*compileSdk(?:Version)?\s*(?:=\s*)?)(?:\d+|flutter\.compileSdkVersion)\b",
+                  r"\g<1>36",
                   source,
               )
               if count:
