@@ -1,0 +1,104 @@
+name: Build Android APK and Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Android Mobile + TV APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate Android platform
+        run: flutter create . --platforms=android
+      - name: Add Android TV launcher support
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          path = Path("android/app/src/main/AndroidManifest.xml")
+          text = path.read_text()
+          ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
+          root = ET.fromstring(text)
+          ns = "{http://schemas.android.com/apk/res/android}"
+          app = root.find("application")
+          if app is None:
+              raise SystemExit("AndroidManifest.xml has no application element")
+          launcher_activity = None
+          for activity in app.findall("activity"):
+              for intent in activity.findall("intent-filter"):
+                  actions = [e.get(ns + "name") for e in intent.findall("action")]
+                  categories = [e.get(ns + "name") for e in intent.findall("category")]
+                  if "android.intent.action.MAIN" in actions and "android.intent.category.LAUNCHER" in categories:
+                      launcher_activity = activity
+                      break
+              if launcher_activity is not None:
+                  break
+          if launcher_activity is None:
+              raise SystemExit("Could not locate the main launcher activity")
+          has_tv = any(
+              "android.intent.category.LEANBACK_LAUNCHER" in
+              [e.get(ns + "name") for e in f.findall("category")]
+              for f in launcher_activity.findall("intent-filter")
+          )
+          if not has_tv:
+              tv_filter = ET.SubElement(launcher_activity, "intent-filter")
+              ET.SubElement(tv_filter, "action", {ns + "name": "android.intent.action.MAIN"})
+              ET.SubElement(tv_filter, "category", {ns + "name": "android.intent.category.LEANBACK_LAUNCHER"})
+          features = {e.get(ns + "name"): e for e in root.findall("uses-feature")}
+          if "android.software.leanback" not in features:
+              ET.SubElement(root, "uses-feature", {ns + "name": "android.software.leanback", ns + "required": "false"})
+          if "android.hardware.touchscreen" not in features:
+              ET.SubElement(root, "uses-feature", {ns + "name": "android.hardware.touchscreen", ns + "required": "false"})
+          path.write_text('<?xml version="1.0" encoding="utf-8"?>\n' + ET.tostring(root, encoding="unicode"))
+          PY
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Modren-Screen-Share-AP-Android-APK-Mobile-and-TV
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  windows:
+    name: Windows EXE Installer
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate Windows platform
+        run: flutter create . --platforms=windows
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter build windows --release
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+      - name: Build Windows installer EXE
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { throw "Inno Setup compiler not found at $iscc" }
+          & $iscc windows\installer.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Modren-Screen-Share-AP-Windows-Installer-EXE
+          path: windows/output/Modren-Screen-Share-AP-Setup.exe
+          if-no-files-found: error
+          retention-days: 14
