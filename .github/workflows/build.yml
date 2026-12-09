@@ -111,12 +111,12 @@ jobs:
                   continue
               source = gradle.read_text(errors="ignore")
               updated = re.sub(
-                  r"compileSdk\\s*=\\s*flutter\\.compileSdkVersion",
+                  r"compileSdk\s*=\s*flutter\.compileSdkVersion",
                   "compileSdk = 36",
                   source,
               )
               updated = re.sub(
-                  r"compileSdkVersion\\s+flutter\\.compileSdkVersion",
+                  r"compileSdkVersion\s+flutter\.compileSdkVersion",
                   "compileSdkVersion 36",
                   updated,
               )
