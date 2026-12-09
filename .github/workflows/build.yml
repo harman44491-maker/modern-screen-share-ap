@@ -95,6 +95,38 @@ jobs:
           path.write_text('<?xml version="1.0" encoding="utf-8"?>\n' + ET.tostring(root, encoding="unicode"))
           PY
       - run: flutter pub get
+      - name: Force compile SDK 36 for Android plugins
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          root = Path.home() / ".pub-cache" / "hosted" / "pub.dev"
+          if not root.exists():
+              raise SystemExit("Pub cache not found after flutter pub get")
+          patched = []
+          for gradle in root.glob("*/android/build.gradle*"):
+              if not gradle.is_file():
+                  continue
+              source = gradle.read_text(errors="ignore")
+              updated = re.sub(
+                  r"compileSdk\\s*=\\s*flutter\\.compileSdkVersion",
+                  "compileSdk = 36",
+                  source,
+              )
+              updated = re.sub(
+                  r"compileSdkVersion\\s+flutter\\.compileSdkVersion",
+                  "compileSdkVersion 36",
+                  updated,
+              )
+              if updated != source:
+                  gradle.write_text(updated)
+                  patched.append(str(gradle))
+          print(f"Patched {len(patched)} Android plugin Gradle files to compile SDK 36")
+          for path in patched:
+              print(path)
+          PY
       - run: flutter analyze lib --no-fatal-infos --no-fatal-warnings
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
