@@ -103,29 +103,31 @@ jobs:
           import re
 
           root = Path.home() / ".pub-cache" / "hosted" / "pub.dev"
-          if not root.exists():
-              raise SystemExit("Pub cache not found after flutter pub get")
+          webrtc = root / "flutter_webrtc-0.12.12+hotfix.1" / "android" / "build.gradle"
+          if not webrtc.exists():
+              matches = list(root.glob("flutter_webrtc-*/android/build.gradle*"))
+              if not matches:
+                  raise SystemExit("flutter_webrtc Android Gradle file not found in Pub cache")
+              webrtc = matches[0]
+
           patched = []
           for gradle in root.glob("*/android/build.gradle*"):
               if not gradle.is_file():
                   continue
               source = gradle.read_text(errors="ignore")
-              updated = re.sub(
-                  r"compileSdk\s*=\s*flutter\.compileSdkVersion",
-                  "compileSdk = 36",
+              updated, count = re.subn(
+                  r"(?m)^(\\s*compileSdk(?:Version)?\\s*(?:=\\s*)?)(?:\\d+|flutter\\.compileSdkVersion)\\b",
+                  r"\\g<1>36",
                   source,
               )
-              updated = re.sub(
-                  r"compileSdkVersion\s+flutter\.compileSdkVersion",
-                  "compileSdkVersion 36",
-                  updated,
-              )
-              if updated != source:
+              if count:
                   gradle.write_text(updated)
-                  patched.append(str(gradle))
-          print(f"Patched {len(patched)} Android plugin Gradle files to compile SDK 36")
-          for path in patched:
-              print(path)
+                  patched.append((str(gradle), count))
+          if not any("flutter_webrtc-" in path for path, _ in patched):
+              raise SystemExit(f"flutter_webrtc compile SDK was not patched: {webrtc}")
+          print(f"Patched {len(patched)} Android plugin Gradle files")
+          for path, count in patched:
+              print(f"{path}: {count} compile SDK declaration(s)")
           PY
       - run: flutter analyze lib --no-fatal-infos --no-fatal-warnings
       - run: flutter build apk --release
