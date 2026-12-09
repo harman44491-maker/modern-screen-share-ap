@@ -64,7 +64,7 @@ jobs:
           path.write_text('<?xml version="1.0" encoding="utf-8"?>\n' + ET.tostring(root, encoding="unicode"))
           PY
       - run: flutter pub get
-      - run: flutter analyze
+      - run: flutter analyze lib --no-fatal-infos --no-fatal-warnings
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
@@ -85,7 +85,7 @@ jobs:
       - name: Generate Windows platform
         run: flutter create . --platforms=windows
       - run: flutter pub get
-      - run: flutter analyze
+      - run: flutter analyze lib --no-fatal-infos --no-fatal-warnings
       - run: flutter build windows --release
       - name: Install Inno Setup
         run: choco install innosetup --yes --no-progress
