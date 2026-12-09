@@ -130,7 +130,32 @@ jobs:
               print(f"{path}: {count} compile SDK declaration(s)")
           PY
       - run: flutter analyze lib --no-fatal-infos --no-fatal-warnings
-      - run: flutter build apk --release
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+      - name: Build Android APK with network backoff retries
+        shell: bash
+        run: |
+          for attempt in 1 2 3 4; do
+            echo "Android APK build attempt $attempt of 4"
+            if flutter build apk --release; then
+              echo "APK build succeeded"
+              exit 0
+            fi
+            if [ "$attempt" -lt 4 ]; then
+              wait_seconds=$((attempt * 45))
+              echo "Build failed; waiting ${wait_seconds}s before retry (handles Maven Central rate limits/transient network errors)"
+              sleep "$wait_seconds"
+            fi
+          done
+          echo "Android APK build failed after 4 attempts"
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: Modren-Screen-Share-AP-Android-APK-Mobile-and-TV
