@@ -1,0 +1,25 @@
+name: modern_screen_share_ap
+description: Modren Screen Share AP - cross-platform screen sharing
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_webrtc: ^0.12.4
+  permission_handler: ^11.3.1
+  socket_io_client: ^3.0.2
+  qr_flutter: ^4.1.0
+  mobile_scanner: ^6.0.2
+  uuid: ^4.5.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
