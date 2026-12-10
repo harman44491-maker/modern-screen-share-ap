@@ -49,11 +49,6 @@ class _SessionScreenState extends State<SessionScreen> {
   }
 
   Future<void> _joinRoom() async {
-    final error = _validateServer();
-    if (error != null) {
-      setState(() => _connection = error);
-      return;
-    }
     final pin = _pinController.text.trim();
     if (pin.length != 6 || int.tryParse(pin) == null) {
       setState(() => _connection = 'Enter the six-digit PIN shown on the sender.');
