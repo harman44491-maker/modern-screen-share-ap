@@ -3,7 +3,7 @@ class AppConfig {
 
   static const signalingUrl = String.fromEnvironment(
     'SIGNALING_URL',
-    defaultValue: '',
+    defaultValue: 'https://modren-screen-share-signaling.onrender.com',
   );
 
   static const appName = 'Modren Screen Share AP';
