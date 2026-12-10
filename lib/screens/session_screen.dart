@@ -14,7 +14,6 @@ class SessionScreen extends StatefulWidget {
 }
 
 class _SessionScreenState extends State<SessionScreen> {
-  final _serverController = TextEditingController(text: AppConfig.signalingUrl);
   final _pinController = TextEditingController();
   final _signaling = SignalingService();
   String _connection = 'Not connected';
@@ -24,34 +23,17 @@ class _SessionScreenState extends State<SessionScreen> {
   @override
   void dispose() {
     _signaling.disconnect();
-    _serverController.dispose();
     _pinController.dispose();
     super.dispose();
   }
 
-  String? _validateServer() {
-    final uri = Uri.tryParse(_serverController.text.trim());
-    if (uri == null ||
-        !uri.hasScheme ||
-        uri.host.isEmpty ||
-        !['http', 'https'].contains(uri.scheme)) {
-      return 'Enter a valid server URL, e.g. https://your-server.com or http://192.168.1.10:3000';
-    }
-    return null;
-  }
-
   Future<void> _createRoom() async {
-    final error = _validateServer();
-    if (error != null) {
-      setState(() => _connection = error);
-      return;
-    }
     setState(() {
       _busy = true;
       _connection = 'Connecting to signaling server…';
     });
     try {
-      final pin = await _signaling.createRoom(_serverController.text);
+      final pin = await _signaling.createRoom(AppConfig.signalingUrl);
       if (!mounted) return;
       setState(() {
         _pinController.text = pin;
@@ -82,7 +64,7 @@ class _SessionScreenState extends State<SessionScreen> {
       _connection = 'Joining room…';
     });
     try {
-      await _signaling.joinRoom(_serverController.text, pin);
+      await _signaling.joinRoom(AppConfig.signalingUrl, pin);
       if (!mounted) return;
       setState(() {
         _roomReady = true;
@@ -118,23 +100,12 @@ class _SessionScreenState extends State<SessionScreen> {
           const SizedBox(height: 8),
           Text(
             sender
-                ? 'Create a six-digit PIN. The other device must use the same signaling server.'
-                : 'Enter the same signaling server address and the sender’s six-digit PIN.',
+                ? 'Create a six-digit PIN. The app connects automatically.'
+                : 'Enter the sender’s six-digit PIN. The app connects automatically.',
             textAlign: TextAlign.center,
             style: const TextStyle(color: Colors.white70),
           ),
           const SizedBox(height: 24),
-          TextField(
-            controller: _serverController,
-            keyboardType: TextInputType.url,
-            autocorrect: false,
-            decoration: const InputDecoration(
-              labelText: 'Signaling server URL',
-              hintText: 'https://your-server.com',
-              border: OutlineInputBorder(),
-              prefixIcon: Icon(Icons.dns_outlined),
-            ),
-          ),
           const SizedBox(height: 16),
           if (!sender || _roomReady) ...[
             TextField(
@@ -202,12 +173,12 @@ class _SessionScreenState extends State<SessionScreen> {
           ),
           const SizedBox(height: 12),
           const Text(
-            'Note: PIN pairing currently connects to the signaling server only. Live screen capture, WebRTC media exchange and receiver playback are not yet wired up.',
+            'Note: Room PIN connection is available. Live screen capture, WebRTC media exchange and receiver playback are still under development.',
             style: TextStyle(color: Colors.white70),
           ),
           const SizedBox(height: 8),
           const Text(
-            'Offline tip: for a no-internet LAN session, run the signaling server on a computer connected to the same Wi-Fi router or mobile hotspot, then enter that computer’s local IP and port 3000.',
+            'Internet connection uses the app’s built-in signaling service. Local Wi-Fi direct discovery is still under development.',
             style: TextStyle(color: Colors.white70),
           ),
         ],
